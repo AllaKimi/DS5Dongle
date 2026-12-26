@@ -76,8 +76,15 @@ struct __attribute__((packed)) Config {
     uint32_t crc32; // ConfigStorage payload crc32, only calc and verify when save
     uint16_t size;  // Config_body size
     Config_body body;
-    uint8_t reserved[CONFIG_STORAGE_SIZE - 10 - sizeof(Config_body)];
+    // Firmware-private runtime state, written after the host-facing body so the
+    // HID 0xF7/0xF6 payload layout and CONFIG_VERSION stay unchanged.
+    uint8_t runtime_magic;         // CONFIG_RUNTIME_MAGIC once the fields below are valid
+    uint8_t touchpad_mouse_active; // persisted touchpad-mouse runtime switch (1 = on)
+    uint8_t reserved[CONFIG_STORAGE_SIZE - 12 - sizeof(Config_body)];
 };
+
+static_assert(sizeof(Config) == CONFIG_STORAGE_SIZE);
+static_assert(offsetof(Config, runtime_magic) == 10 + sizeof(Config_body));
 
 struct __attribute__((packed)) Button {
     uint8_t button_remap[BUTTON_REMAP_COUNT]; // orig_btn:target_btn
@@ -103,6 +110,8 @@ void config_load();
 bool config_save();
 Config_body& get_config();
 Button& get_button();
+bool config_get_touchpad_mouse_active(bool default_value);
+bool config_set_touchpad_mouse_active(bool active);
 void set_config(const uint8_t *new_config, const uint16_t len);
 void set_button_remap(const uint8_t *new_remap, uint16_t len);
 void set_shortcut(const uint8_t *new_shortcuts, uint16_t len);

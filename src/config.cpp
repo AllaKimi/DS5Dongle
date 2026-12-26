@@ -20,6 +20,7 @@
 #include "pico/flash.h"
 
 constexpr uint32_t CONFIG_MAGIC = 0x66ccff00;
+constexpr uint8_t CONFIG_RUNTIME_MAGIC = 0xA5; // runtime_* fields were written by this firmware
 constexpr uint16_t CONFIG_VERSION = 5; // 如果想要强制重置配置，再更新 CONFIG_VERSION。
 constexpr size_t LIGHTBAR_END = offsetof(Config_body, lightbar) + sizeof(LightbarConfig);
 constexpr size_t PLAYER_LIGHT_END = offsetof(Config_body, player_light_battery_present) + 1;
@@ -319,6 +320,19 @@ Config_body& get_config() {
 
 Button& get_button() {
     return storage.button;
+}
+
+bool config_get_touchpad_mouse_active(const bool default_value) {
+    // Old firmware leaves the reserved area 0xFF (or stores unrelated bytes), so
+    // only a config saved by this firmware counts; everything else defaults to on.
+    if (config.runtime_magic != CONFIG_RUNTIME_MAGIC) return default_value;
+    return config.touchpad_mouse_active != 0;
+}
+
+bool config_set_touchpad_mouse_active(const bool active) {
+    config.runtime_magic = CONFIG_RUNTIME_MAGIC;
+    config.touchpad_mouse_active = active ? 1 : 0;
+    return config_save();
 }
 
 void set_button_remap(const uint8_t *new_remap, const uint16_t len) {

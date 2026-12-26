@@ -60,7 +60,8 @@ enum TapState : uint8_t {
     TapHeld,         // Press sent; release once tap_release_at is reached
 };
 
-bool active = true; // Runtime toggle (toggle button + touchpad click); starts on.
+bool active = true; // Runtime toggle (toggle button + touchpad click); restored from flash at boot.
+bool pending_save = false; // Deferred flash write for the persisted runtime toggle.
 bool combo_latched = false; // Toggle chord seen; ignore the click until it is released.
 bool mouse_enumerated = false;
 
@@ -188,6 +189,7 @@ void handle_toggle(const USBGetStateData &state) {
     if (toggle_btn == Disable) {
         if (!active) {
             active = true;
+            pending_save = true;
             reset_motion();
         }
         combo_latched = false;
@@ -197,6 +199,7 @@ void handle_toggle(const USBGetStateData &state) {
         button_is_pressed(state, toggle_btn) && pad && !prev_pad) {
         combo_latched = true;
         active = !active;
+        pending_save = true;
         reset_motion();
     }
     if (combo_latched && !pad) combo_latched = false;
@@ -306,6 +309,12 @@ void handle_motion(const USBGetStateData &state) {
 
 } // namespace
 
+void touchpad_mouse_init() {
+    // The runtime switch survives a power cycle; a fresh or older config keeps it on.
+    active = config_get_touchpad_mouse_active(true);
+    if (!active) reset_input();
+}
+
 void touchpad_mouse_tick(const USBGetStateData &state) {
     if (!input_available()) {
         prev_pad = state.ButtonPad;
@@ -326,6 +335,11 @@ void touchpad_mouse_task() {
     if (!hid_available || !feature_on()) reset_input();
     // The mounted mouse can still receive its final release after being disabled.
     if (hid_available) send_report();
+    // Save outside the BT report callback, once the toggle has settled.
+    if (pending_save) {
+        pending_save = false;
+        config_set_touchpad_mouse_active(active);
+    }
 }
 
 void touchpad_mouse_on_usb_suspend() {
