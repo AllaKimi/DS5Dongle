@@ -14,7 +14,10 @@ jobs:
     name: Build UF2 artifacts
     uses: ./.github/workflows/build-firmware.yml
     with:
-      version: ${{ github.sha }}   # reusable build shortens a full SHA to 7
+      # tp1 cloud build: pin the upstream base + patch version and name artifacts
+      # explicitly, because this fork commit's own SHA is not the firmware version.
+      version: 48602cd-tp1
+      asset_suffix: -48602cd-tp1
       picow: true
       waveshare: true
       no_batt_led_check: true

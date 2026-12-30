@@ -382,6 +382,7 @@ int main() {
 
     board_init();
     config_load();
+    touchpad_mouse_init();
 #if !ENABLE_SERIAL
     usb_keyboard_only = get_config().enable_wake;
 #endif

@@ -28,12 +28,14 @@ constexpr bool touchpad_mouse_toggle_button_valid(uint8_t button) {
 }
 
 #ifdef ENABLE_WAKE_HID
+void touchpad_mouse_init();
 void touchpad_mouse_tick(const USBGetStateData &state);
 void touchpad_mouse_task();
 void touchpad_mouse_on_usb_suspend();
 void touchpad_mouse_on_usb_mount();
 void touchpad_mouse_filter_report(USBGetStateData &report);
 #else
+static inline void touchpad_mouse_init() {}
 static inline void touchpad_mouse_tick(const USBGetStateData &) {}
 static inline void touchpad_mouse_task() {}
 static inline void touchpad_mouse_filter_report(USBGetStateData &) {}
